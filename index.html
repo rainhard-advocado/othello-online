@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Othello Nexus - Real-Time Multiplayer & AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+        }
+        .heading-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        /* Custom 3D Flip Card Effect for Othello Pieces */
+        .piece-container {
+            perspective: 600px;
+        }
+        .piece-inner {
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+        .piece-black {
+            transform: rotateY(0deg);
+        }
+        .piece-white {
+            transform: rotateY(180deg);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        /* Hide scrollbars but keep functionality */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Header/Navigation Bar -->
+    <header class="w-full max-w-7xl mx-auto px-4 py-4 flex items-center justify-between z-10">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="goToLobby()">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                <i class="fa-solid fa-circle-nodes text-slate-900 text-xl"></i>
+            </div>
+            <div>
+                <h1 class="heading-font text-xl font-bold tracking-tight bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
+                    OTHELLO <span class="text-white font-medium">NEXUS</span>
+                </h1>
+                <p class="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">Strategic Peer Combat</p>
+            </div>
+        </div>
+        
+        <!-- Utility controls -->
+        <div class="flex items-center gap-3">
+            <button id="sound-toggle-btn" class="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/50 flex items-center justify-center text-slate-300 hover:text-emerald-400 hover:border-emerald-500/30 transition-all duration-200" title="Toggle Sound FX">
+                <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+            </button>
+            <button id="info-btn" class="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/50 flex items-center justify-center text-slate-300 hover:text-emerald-400 hover:border-emerald-500/30 transition-all duration-200" title="Game Rules">
+                <i class="fa-solid fa-question"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow flex items-center justify-center px-4 py-6 z-10">
+
+        <!-- SCREEN 1: LANDING/LOBBY MENU -->
+        <div id="lobby-screen" class="w-full max-w-4xl grid md:grid-cols-12 gap-8 items-center">
+            
+            <!-- Hero Promo Section -->
+            <div class="md:col-span-5 text-center md:text-left space-y-6">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.6 Online Ready
+                </span>
+                <h2 class="heading-font text-4xl md:text-5xl font-extrabold leading-tight text-white">
+                    A Minute to Learn,<br><span class="bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">A Lifetime to Master.</span>
+                </h2>
+                <p class="text-slate-400 text-sm md:text-base leading-relaxed">
+                    Welcome to the ultimate digital Reversi arena. Challenge a powerful, predictive AI bot offline, play locally pass-and-play, or create room networks to battle friends around the globe in real-time.
+                </p>
+                <!-- Quick stats / showcase -->
+                <div class="flex items-center justify-center md:justify-start gap-6 pt-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-bolt text-amber-400"></i>
+                        <span class="text-xs text-slate-300 font-medium">Instant Play</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-teal-400"></i>
+                        <span class="text-xs text-slate-300 font-medium">No Signup Required</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Game Setup Card -->
+            <div class="md:col-span-7 bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 md:p-8 backdrop-blur-xl shadow-2xl relative overflow-hidden">
+                <div class="absolute -top-12 -right-12 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl"></div>
+                <div class="absolute -bottom-12 -left-12 w-32 h-32 bg-teal-500/10 rounded-full blur-3xl"></div>
+
+                <div class="space-y-6 relative">
+                    <h3 class="heading-font text-xl font-bold text-white border-b border-slate-800 pb-3">Choose Battle Protocol</h3>
+                    
+                    <!-- Mode Buttons Grid -->
+                    <div class="grid gap-4">
+                        <!-- AI Mode Button -->
+                        <button onclick="selectGameMode('ai')" class="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-800 hover:border-emerald-500/30 hover:from-slate-800/80 hover:to-slate-900/80 transition-all duration-300 text-left shadow-md">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xl group-hover:scale-110 transition-transform duration-300">
+                                    <i class="fa-solid fa-robot"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-white text-base group-hover:text-emerald-400 transition-colors">Neural AI Skirmish</div>
+                                    <div class="text-xs text-slate-400">Test your wits against multiple AI difficulties.</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-500 group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+
+                        <!-- Local Mode Button -->
+                        <button onclick="selectGameMode('local')" class="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-800 hover:border-teal-500/30 hover:from-slate-800/80 hover:to-slate-900/80 transition-all duration-300 text-left shadow-md">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center text-xl group-hover:scale-110 transition-transform duration-300">
+                                    <i class="fa-solid fa-user-friends"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-white text-base group-hover:text-teal-400 transition-colors">Pass & Play</div>
+                                    <div class="text-xs text-slate-400">Play locally with a companion sitting beside you.</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-500 group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+
+                        <!-- Online Mode Button -->
+                        <button onclick="selectGameMode('online')" class="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-800 hover:border-violet-500/30 hover:from-slate-800/80 hover:to-slate-900/80 transition-all duration-300 text-left shadow-md">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-xl bg-violet-500/10 text-violet-400 flex items-center justify-center text-xl group-hover:scale-110 transition-transform duration-300">
+                                    <i class="fa-solid fa-globe"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-white text-base group-hover:text-violet-400 transition-colors">Online Multiplayer <span class="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 uppercase tracking-wider font-semibold">Live</span></div>
+                                    <div class="text-xs text-slate-400">Spawn private rooms & battle real players instantly.</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-500 group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                    </div>
+
+                    <!-- Online Match Setup Configuration Subpanel (Hidden by Default) -->
+                    <div id="online-setup-subpanel" class="hidden space-y-4 border-t border-slate-800 pt-4 animate-fadeIn">
+                        <div class="grid grid-cols-2 gap-4">
+                            <!-- Create Room button -->
+                            <button id="create-room-btn" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:translate-y-0.5 font-bold text-slate-950 text-sm transition-all duration-150 flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/15">
+                                <i class="fa-solid fa-plus"></i> Create Private Room
+                            </button>
+                            <!-- Show Join Form button -->
+                            <button onclick="showJoinInput()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-white text-sm border border-slate-700 transition-all duration-150 flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-right-to-bracket"></i> Join With Code
+                            </button>
+                        </div>
+
+                        <!-- Room Join input block -->
+                        <div id="join-input-block" class="hidden space-y-2 animate-fadeIn">
+                            <div class="flex gap-2">
+                                <input type="text" id="join-room-code" placeholder="Enter 6-digit Room Code" class="flex-grow bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl px-4 py-2.5 text-center tracking-widest text-emerald-400 font-mono font-bold uppercase text-sm focus:outline-none focus:ring-1 focus:ring-violet-500 placeholder:text-slate-600">
+                                <button id="join-room-submit-btn" class="bg-violet-600 hover:bg-violet-500 px-6 rounded-xl text-white font-bold text-sm transition-colors">Join</button>
+                            </div>
+                        </div>
+
+                        <!-- Match link waiting/share section -->
+                        <div id="lobby-wait-panel" class="hidden p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-4 text-center">
+                            <div class="flex flex-col items-center justify-center space-y-2">
+                                <div class="w-10 h-10 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin"></div>
+                                <span class="text-xs text-slate-300 font-medium">Spawning lobby... Waiting for Challenger</span>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Lobby Code</label>
+                                <div class="flex items-center justify-between bg-slate-900 border border-slate-800 px-4 py-2 rounded-lg font-mono text-lg font-bold tracking-widest text-emerald-400">
+                                    <span id="lobby-code-display">------</span>
+                                    <button onclick="copyLobbyCode()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 bg-slate-800/50 hover:bg-slate-800 px-2.5 py-1 rounded" title="Copy code">
+                                        <i class="fa-regular fa-copy"></i> Copy
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Direct Invite Link</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="text" id="share-link-input" readonly class="w-full bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg text-xs text-slate-400 select-all focus:outline-none">
+                                    <button onclick="copyInviteLink()" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 font-bold text-xs transition-all duration-150 flex items-center gap-1 shrink-0">
+                                        <i class="fa-regular fa-clone"></i> Copy Link
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Mode Setup Subpanel (Hidden by Default) -->
+                    <div id="ai-setup-subpanel" class="hidden space-y-4 border-t border-slate-800 pt-4 animate-fadeIn">
+                        <label class="text-xs text-slate-400 font-semibold block">Select Machine Intellect Grade:</label>
+                        <div class="grid grid-cols-3 gap-3">
+                            <button onclick="setAiDifficulty('easy')" id="diff-easy-btn" class="diff-btn py-2.5 rounded-xl border border-slate-800 bg-slate-800/40 text-xs font-semibold text-slate-300 hover:border-emerald-500/30 hover:bg-slate-800/60 transition-all duration-150">
+                                Easy (Scout)
+                            </button>
+                            <button onclick="setAiDifficulty('medium')" id="diff-medium-btn" class="diff-btn py-2.5 rounded-xl border border-emerald-500/50 bg-emerald-500/10 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20 transition-all duration-150">
+                                Medium (Tactician)
+                            </button>
+                            <button onclick="setAiDifficulty('hard')" id="diff-hard-btn" class="diff-btn py-2.5 rounded-xl border border-slate-800 bg-slate-800/40 text-xs font-semibold text-slate-300 hover:border-rose-500/30 hover:bg-slate-800/60 transition-all duration-150">
+                                Hard (Oracle)
+                            </button>
+                        </div>
+                        <button onclick="launchAiGame()" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition-all shadow-lg shadow-emerald-500/20">
+                            Engage Skirmish <i class="fa-solid fa-play ml-1"></i>
+                        </button>
+                    </div>
+
+                    <!-- Local Mode Setup Subpanel (Hidden by Default) -->
+                    <div id="local-setup-subpanel" class="hidden space-y-4 border-t border-slate-800 pt-4 animate-fadeIn">
+                        <button onclick="launchLocalGame()" class="w-full py-3.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold transition-all shadow-lg shadow-teal-500/20">
+                            Launch Local Board <i class="fa-solid fa-play ml-1"></i>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: GAME ARENA PANEL -->
+        <div id="game-screen" class="hidden w-full max-w-7xl grid lg:grid-cols-12 gap-6 items-start animate-fadeIn">
+            
+            <!-- Left Panel: Status, Stats, Controls (lg:col-span-3) -->
+            <div class="lg:col-span-3 space-y-4 lg:sticky lg:top-6">
+                
+                <!-- Game Mode Header Badge -->
+                <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-md flex items-center justify-between">
+                    <div>
+                        <span id="game-mode-badge" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold tracking-widest uppercase">AI Skirmish</span>
+                        <div id="connection-status-lbl" class="text-xs text-slate-400 mt-1 font-medium">Local Engine</div>
+                    </div>
+                    <button onclick="confirmExitGame()" class="px-3 py-1.5 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500 hover:text-white font-semibold text-xs transition-all">
+                        Exit
+                    </button>
+                </div>
+
+                <!-- Scoreboards Panel -->
+                <div class="bg-slate-900/60 border border-slate-800/80 backdrop-blur-md rounded-2xl p-4 space-y-4">
+                    <h4 class="heading-font text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800/80 pb-2">Competitors</h4>
+                    
+                    <!-- Player 1 (Black Piece) -->
+                    <div id="player-black-card" class="flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800 transition-all duration-300">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-slate-950 border-2 border-slate-700 flex items-center justify-center shadow-inner relative">
+                                <span class="w-3.5 h-3.5 rounded-full bg-black shadow-md"></span>
+                            </div>
+                            <div>
+                                <div id="player-black-name" class="font-bold text-white text-xs truncate max-w-[120px]">Opponent 1</div>
+                                <div class="text-[10px] text-slate-500 font-semibold uppercase">Color: Black</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span id="score-black" class="heading-font text-2xl font-extrabold text-white">2</span>
+                            <span class="text-[10px] text-slate-500 block">disks</span>
+                        </div>
+                    </div>
+
+                    <!-- Player 2 (White Piece) -->
+                    <div id="player-white-card" class="flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800 transition-all duration-300">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-slate-950 border-2 border-slate-700 flex items-center justify-center shadow-inner">
+                                <span class="w-3.5 h-3.5 rounded-full bg-white shadow-md"></span>
+                            </div>
+                            <div>
+                                <div id="player-white-name" class="font-bold text-white text-xs truncate max-w-[120px]">Opponent 2</div>
+                                <div class="text-[10px] text-slate-500 font-semibold uppercase">Color: White</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span id="score-white" class="heading-font text-2xl font-extrabold text-white">2</span>
+                            <span class="text-[10px] text-slate-500 block">disks</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Turn indicator and Score-bar -->
+                    <div class="space-y-2 pt-2">
+                        <div id="turn-banner" class="text-center py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold tracking-wider text-xs uppercase animate-pulse">
+                            Your Turn
+                        </div>
+                        
+                        <!-- Ratio Bar Visual -->
+                        <div class="h-2 rounded-full bg-slate-800 overflow-hidden flex">
+                            <div id="ratio-black" class="bg-black border-r border-slate-700/50 transition-all duration-500" style="width: 50%"></div>
+                            <div id="ratio-white" class="bg-white transition-all duration-500" style="width: 50%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- In-Game Auxiliary Utility Panel -->
+                <div class="bg-slate-900/60 border border-slate-800/80 backdrop-blur-md rounded-2xl p-4 flex gap-2">
+                    <button id="forfeit-btn" onclick="forfeitGame()" class="flex-grow py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 hover:text-red-400 border border-slate-700/50 text-slate-300 font-bold text-xs transition-all duration-150 flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-flag"></i> Forfeit
+                    </button>
+                    <button id="local-restart-btn" onclick="triggerRestart()" class="flex-grow py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 hover:text-emerald-400 border border-slate-700/50 text-slate-300 font-bold text-xs transition-all duration-150 flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i> Restart
+                    </button>
+                </div>
+            </div>
+
+            <!-- Middle Panel: Board & Combat zone (lg:col-span-6) -->
+            <div class="lg:col-span-6 flex flex-col items-center gap-4">
+                
+                <!-- Board Holder Box -->
+                <div class="w-full max-w-[520px] bg-slate-950 p-3 rounded-3xl border-2 border-slate-800/60 shadow-2xl relative shadow-emerald-500/5">
+                    
+                    <!-- 8x8 Visual Grid -->
+                    <div id="board-grid" class="grid grid-cols-8 grid-rows-8 gap-1 aspect-square bg-emerald-950/80 p-1.5 rounded-2xl border border-emerald-900/50 overflow-hidden shadow-inner">
+                        <!-- Dynamic cells get injected here -->
+                    </div>
+
+                    <!-- Skip turn overlay notice -->
+                    <div id="board-overlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm rounded-3xl flex flex-col items-center justify-center text-center p-6 transition-all duration-200 z-20">
+                        <div id="board-overlay-icon" class="w-14 h-14 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center text-2xl mb-4 animate-bounce">
+                            <i class="fa-solid fa-angles-right"></i>
+                        </div>
+                        <h4 id="board-overlay-title" class="heading-font text-lg font-bold text-white">Turn Passed</h4>
+                        <p id="board-overlay-msg" class="text-xs text-slate-400 mt-2 max-w-sm">No valid moves could be found for your opponent. The turn is passed back to you.</p>
+                        <button onclick="dismissBoardOverlay()" class="mt-4 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400 transition-colors">
+                            Continue Match
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Match Log Info Ticker -->
+                <div class="w-full max-w-[520px] bg-slate-900/40 border border-slate-800/80 px-4 py-2.5 rounded-xl flex items-center justify-between text-xs text-slate-400">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span id="move-status-ticker">Positioning vectors ready...</span>
+                    </span>
+                    <span id="log-round-counter" class="font-bold text-slate-500 font-mono">Round 1</span>
+                </div>
+            </div>
+
+            <!-- Right Panel: Live Room Lobby & Chat Logs (lg:col-span-3) -->
+            <div id="sidebar-chat-panel" class="lg:col-span-3 space-y-4 lg:sticky lg:top-6 flex flex-col h-full">
+                
+                <!-- Room Code Banner -->
+                <div class="bg-slate-900/60 border border-slate-800/80 backdrop-blur-md rounded-2xl p-4 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Room Code</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-xl font-mono text-sm font-bold text-emerald-400">
+                        <span id="in-game-room-code">------</span>
+                        <button onclick="copyLobbyCode()" class="text-slate-400 hover:text-white text-xs">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                    <div class="text-[10px] text-slate-500 leading-snug">
+                        Share this code or invite link to allow challengers to spectate or connect if spot is vacant.
+                    </div>
+                </div>
+
+                <!-- Interactive Chat Box -->
+                <div class="bg-slate-900/60 border border-slate-800/80 backdrop-blur-md rounded-2xl flex flex-col h-[320px] overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                        <span class="heading-font text-xs font-bold text-slate-400 uppercase tracking-widest">Global Comms</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-semibold uppercase">Active</span>
+                    </div>
+                    
+                    <!-- Messages Feed -->
+                    <div id="chat-messages-container" class="flex-grow overflow-y-auto p-4 space-y-3 text-xs no-scrollbar">
+                        <!-- Simulated AI/Room status messages populate here -->
+                        <div class="text-slate-500 text-center italic">Nexus link initialized. Welcome to the lobby chat.</div>
+                    </div>
+
+                    <!-- Input Bar -->
+                    <form id="chat-form" onsubmit="handleSendChat(event)" class="p-2 border-t border-slate-800 flex gap-1.5">
+                        <input type="text" id="chat-input-field" placeholder="Transmit packet..." autocomplete="off" class="flex-grow bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs focus:outline-none placeholder:text-slate-600 text-slate-200">
+                        <button type="submit" class="w-8 h-8 shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- Display User UUID for compliance -->
+                <div class="text-[9px] text-slate-600 text-center truncate">
+                    Your Node ID: <span id="current-user-uuid" class="font-mono">Connecting...</span>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Custom In-App Modal Overlay for Game Endings, Exit confirmations, and Rules -->
+    <div id="global-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md transition-opacity duration-200">
+        <div id="modal-card" class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-md p-6 relative overflow-hidden shadow-2xl transform scale-95 opacity-0 transition-all duration-200">
+            <div class="absolute -top-12 -right-12 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl"></div>
+            
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <!-- Modal Content Slot -->
+            <div id="modal-content" class="space-y-4">
+                <!-- Injected dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Toast Alert Ticker -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none">
+        <!-- Toast elements dynamically enter and fade here -->
+    </div>
+
+    <!-- Footer block -->
+    <footer class="w-full text-center py-4 text-[10px] text-slate-600 border-t border-slate-900/50 mt-6 shrink-0">
+        Othello Nexus &copy; 2026. Deployable, fully compliant, client-driven P2P sync.
+    </footer>
+
+    <!-- Web Audio API Custom Audio Engine (zero-dependency synth logic) -->
+    <script>
+        let audioEnabled = true;
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        const soundToggleBtn = document.getElementById('sound-toggle-btn');
+        const soundIcon = document.getElementById('sound-icon');
+
+        soundToggleBtn.addEventListener('click', () => {
+            audioEnabled = !audioEnabled;
+            if (audioEnabled) {
+                soundIcon.className = "fa-solid fa-volume-high text-emerald-400";
+                playSynthTone(523.25, 'triangle', 0.15, 0.1); // high confirmation beep
+            } else {
+                soundIcon.className = "fa-solid fa-volume-xmark text-slate-500";
+            }
+        });
+
+        // Plays customizable synth sounds on-the-fly without asset loading lag
+        function playSynthTone(freq, type = 'sine', duration = 0.2, gainValue = 0.1) {
+            if (!audioEnabled) return;
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                
+                gainNode.gain.setValueAtTime(gainValue, ctx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+
+                osc.connect(gainNode);
+                gainNode.connect(ctx.destination);
+
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (err) {
+                console.warn("Audio Context blocked or failed:", err);
+            }
+        }
+
+        // Dedicated sound effect utilities
+        const playPlaceSound = () => playSynthTone(220, 'triangle', 0.12, 0.12);
+        const playFlipSound = () => playSynthTone(440, 'sine', 0.08, 0.08);
+        const playWinFanfare = () => {
+            const ctx = getAudioContext();
+            const now = ctx.currentTime;
+            const playStep = (f, t) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, t);
+                gain.gain.setValueAtTime(0.12, t);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.3);
+            };
+            playStep(523.25, now);
+            playStep(659.25, now + 0.1);
+            playStep(783.99, now + 0.2);
+            playStep(1046.50, now + 0.3);
+        };
+        const playLossFanfare = () => {
+            const ctx = getAudioContext();
+            const now = ctx.currentTime;
+            const playStep = (f, t) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(f, t);
+                gain.gain.setValueAtTime(0.08, t);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.4);
+            };
+            playStep(311.13, now);
+            playStep(293.66, now + 0.15);
+            playStep(277.18, now + 0.3);
+            playStep(246.94, now + 0.45);
+        };
+    </script>
+
+    <!-- Firestore Core Imports and Global App Setup -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global state and constants setup
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'othello-nexus-pro-v2';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let auth = null;
+        let db = null;
+        let user = null;
+        let activeRoomUnsubscribe = null;
+
+        // Display current user UUID element once logged in
+        const userUuidDisplay = document.getElementById('current-user-uuid');
+
+        // Main game logic object variables
+        window.gameState = {
+            mode: 'ai', // 'ai', 'local', 'online'
+            aiDifficulty: 'medium', // 'easy', 'medium', 'hard'
+            board: Array(64).fill(null), // Flat array of 64 slots: null, 'B', 'W'
+            turn: 'B', // Active player: 'B' or 'W'
+            myRole: 'B', // Local player's perspective (defaults 'B', in online can be 'W' or spectator)
+            opponentName: 'Neural Bot',
+            status: 'setup', // 'setup', 'waiting', 'playing', 'ended'
+            onlineRoomId: null,
+            isOnlineConnected: false,
+            playerBlackName: 'You',
+            playerWhiteName: 'Neural Bot'
+        };
+
+        // Initialize Firebase authentication and anonymous login
+        async function initializeFirebaseConnection() {
+            if (!firebaseConfig) {
+                console.warn("No firebaseConfig credentials passed. Disabling online subpanels.");
+                userUuidDisplay.textContent = "Offline Engine Mode Only";
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (initialAuthToken) {
+                    const cred = await signInWithCustomToken(auth, initialAuthToken);
+                    user = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    user = cred.user;
+                }
+                
+                gameState.isOnlineConnected = true;
+                userUuidDisplay.textContent = user.uid;
+                showToast("Connected to matchmaking server!");
+            } catch (err) {
+                console.error("Firebase Auth or DB init crash: ", err);
+                showToast("Server network busy. Online mode locked.");
+                gameState.isOnlineConnected = false;
+                userUuidDisplay.textContent = "Unavailable";
+            }
+        }
+
+        // Execute immediately upon initialization
+        window.addEventListener('load', async () => {
+            await initializeFirebaseConnection();
+            
+            // Auto check if Room invite link resides in query params
+            const params = new URLSearchParams(window.location.search);
+            const inviteRoomId = params.get('room');
+            if (inviteRoomId) {
+                selectGameMode('online');
+                showJoinInput();
+                document.getElementById('join-room-code').value = inviteRoomId.toUpperCase();
+                showToast("Invite room detected. Attempting link...");
+                executeJoinRoom(inviteRoomId.toUpperCase());
+            }
+        });
+
+        // Othello Core Mechanics Engine
+        const DIRECTIONS = [
+            [-1, -1], [-1, 0], [-1, 1],
+            [0, -1],           [0, 1],
+            [1, -1],  [1, 0],  [1, 1]
+        ];
+
+        // Validates if board coordinates sit inside standard bounds
+        const insideBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+        // Returns all elements to flip if standard piece of 'color' is set on cell (row, col)
+        function getFlippedIndices(board, index, color) {
+            const opponentColor = color === 'B' ? 'W' : 'B';
+            const row = Math.floor(index / 8);
+            const col = index % 8;
+            let totalFlips = [];
+
+            if (board[index] !== null) return totalFlips;
+
+            for (const [dr, dc] of DIRECTIONS) {
+                let r = row + dr;
+                let c = col + dc;
+                let potentialFlips = [];
+
+                while (insideBounds(r, c) && board[r * 8 + c] === opponentColor) {
+                    potentialFlips.push(r * 8 + c);
+                    r += dr;
+                    c += dc;
+                }
+
+                if (insideBounds(r, c) && board[r * 8 + c] === color && potentialFlips.length > 0) {
+                    totalFlips = totalFlips.concat(potentialFlips);
+                }
+            }
+            return totalFlips;
+        }
+
+        // Returns a list of indexes where the active player can legally place a piece
+        function getValidMoves(board, color) {
+            let moves = [];
+            for (let i = 0; i < 64; i++) {
+                if (getFlippedIndices(board, i, color).length > 0) {
+                    moves.push(i);
+                }
+            }
+            return moves;
+        }
+
+        // Positional values array giving heavy bonus weight to corners and edges, penalizing C-squares near corners
+        const POSITIONAL_WEIGHTS = [
+            120, -20,  20,   5,   5,  20, -20, 120,
+            -20, -40,  -5,  -5,  -5,  -5, -40, -20,
+             20,  -5,  15,   3,   3,  15,  -5,  20,
+              5,  -5,   3,   3,   3,   3,  -5,   5,
+              5,  -5,   3,   3,   3,   3,  -5,   5,
+             20,  -5,  15,   3,   3,  15,  -5,  20,
+            -20, -40,  -5,  -5,  -5,  -5, -40, -20,
+            120, -20,  20,   5,   5,  20, -20, 120
+        ];
+
+        // Evaluates current utility score of the static board state for Minimax
+        function evaluateBoard(board, botColor) {
+            const playerColor = botColor === 'W' ? 'B' : 'W';
+            let score = 0;
+
+            // 1. Positional Matrix Weightings
+            for (let i = 0; i < 64; i++) {
+                if (board[i] === botColor) {
+                    score += POSITIONAL_WEIGHTS[i];
+                } else if (board[i] === playerColor) {
+                    score -= POSITIONAL_WEIGHTS[i];
+                }
+            }
+
+            // 2. Piece count parity weight
+            let botPieces = board.filter(cell => cell === botColor).length;
+            let playerPieces = board.filter(cell => cell === playerColor).length;
+            score += (botPieces - playerPieces) * 2;
+
+            // 3. Mobility differentiation (give weight to limiting opponent's move vectors)
+            const botMoves = getValidMoves(board, botColor).length;
+            const playerMoves = getValidMoves(board, playerColor).length;
+            score += (botMoves - playerMoves) * 10;
+
+            return score;
+        }
+
+        // Minimax recursive look-ahead search with basic alpha-beta pruning
+        function minimax(board, depth, alpha, beta, isMaximizing, botColor) {
+            const playerColor = botColor === 'W' ? 'B' : 'W';
+            const myMoves = getValidMoves(board, isMaximizing ? botColor : playerColor);
+
+            if (depth === 0 || myMoves.length === 0) {
+                return { score: evaluateBoard(board, botColor), index: null };
+            }
+
+            let bestIndex = null;
+
+            if (isMaximizing) {
+                let maxEval = -Infinity;
+                for (const move of myMoves) {
+                    // Create simulated next-turn board state
+                    let simBoard = [...board];
+                    const flips = getFlippedIndices(simBoard, move, botColor);
+                    simBoard[move] = botColor;
+                    flips.forEach(idx => simBoard[idx] = botColor);
+
+                    const evalResult = minimax(simBoard, depth - 1, alpha, beta, false, botColor);
+                    if (evalResult.score > maxEval) {
+                        maxEval = evalResult.score;
+                        bestIndex = move;
+                    }
+                    alpha = Math.max(alpha, evalResult.score);
+                    if (beta <= alpha) break; // Pruned
+                }
+                return { score: maxEval, index: bestIndex };
+            } else {
+                let minEval = Infinity;
+                for (const move of myMoves) {
+                    let simBoard = [...board];
+                    const flips = getFlippedIndices(simBoard, move, playerColor);
+                    simBoard[move] = playerColor;
+                    flips.forEach(idx => simBoard[idx] = playerColor);
+
+                    const evalResult = minimax(simBoard, depth - 1, alpha, beta, true, botColor);
+                    if (evalResult.score < minEval) {
+                        minEval = evalResult.score;
+                        bestIndex = move;
+                    }
+                    beta = Math.min(beta, evalResult.score);
+                    if (beta <= alpha) break; // Pruned
+                }
+                return { score: minEval, index: bestIndex };
+            }
+        }
+
+        // Triggers AI calculations and outputs the chosen cell coordinate
+        function calculateAiMove() {
+            const botColor = gameState.turn; // Usually 'W' unless configured otherwise
+            const validMoves = getValidMoves(gameState.board, botColor);
+            
+            if (validMoves.length === 0) return null;
+
+            // Simple Difficulty logic branching
+            if (gameState.aiDifficulty === 'easy') {
+                // Return random valid selection
+                return validMoves[Math.floor(Math.random() * validMoves.length)];
+            } else if (gameState.aiDifficulty === 'medium') {
+                // Minimax look-ahead depth 2
+                return minimax(gameState.board, 2, -Infinity, Infinity, true, botColor).index;
+            } else {
+                // Oracle Grade: Minimax look-ahead depth 4
+                return minimax(gameState.board, 4, -Infinity, Infinity, true, botColor).index;
+            }
+        }
+
+        // Setups initial pieces according to core game layout
+        function setStartingBoard() {
+            gameState.board = Array(64).fill(null);
+            // Center squares initialization
+            gameState.board[27] = 'W';
+            gameState.board[28] = 'B';
+            gameState.board[35] = 'B';
+            gameState.board[36] = 'W';
+            gameState.turn = 'B';
+            gameState.status = 'playing';
+        }
+
+        // Renders visual representations of cells on the 8x8 game board grid
+        function renderBoard() {
+            const boardGrid = document.getElementById('board-grid');
+            boardGrid.innerHTML = '';
+
+            const validMoves = (gameState.status === 'playing' && gameState.turn === gameState.myRole) 
+                ? getValidMoves(gameState.board, gameState.myRole) 
+                : [];
+
+            for (let i = 0; i < 64; i++) {
+                const cell = document.createElement('div');
+                const row = Math.floor(i / 8);
+                const col = i % 8;
+                
+                // Styling base green chess grid squares with contrasting grid borders
+                cell.className = "relative flex items-center justify-center bg-emerald-800 hover:bg-emerald-700/90 transition-colors duration-150 rounded cursor-pointer group shadow-sm select-none border border-emerald-950/20";
+                cell.dataset.index = i;
+                cell.onclick = () => handleCellInteraction(i);
+
+                // Add 3D Piece coin element if square contains a color
+                const cellVal = gameState.board[i];
+                const pieceContainer = document.createElement('div');
+                pieceContainer.className = "piece-container w-4/5 h-4/5 relative flex items-center justify-center pointer-events-none";
+
+                const pieceInner = document.createElement('div');
+                pieceInner.className = `piece-inner w-full h-full relative duration-500 [transform-style:preserve-3d] ${
+                    cellVal === 'W' ? '[transform:rotateY(180deg)]' : '[transform:rotateY(0deg)]'
+                } ${cellVal === null ? 'hidden' : ''}`;
+
+                // Obsidian Black side
+                const blackSide = document.createElement('div');
+                blackSide.className = "absolute inset-0 rounded-full bg-gradient-to-br from-slate-700 via-slate-900 to-black border border-slate-700 shadow-xl [backface-visibility:hidden] flex items-center justify-center";
+                // Inner concentric accent circle to make pieces look premium
+                const blackInnerRing = document.createElement('div');
+                blackInnerRing.className = "w-1/2 h-1/2 rounded-full border border-slate-800/60 opacity-60";
+                blackSide.appendChild(blackInnerRing);
+
+                // Pearl Ivory White side
+                const whiteSide = document.createElement('div');
+                whiteSide.className = "absolute inset-0 rounded-full bg-gradient-to-br from-white via-slate-100 to-slate-300 border border-slate-400 shadow-xl [transform:rotateY(180deg)] [backface-visibility:hidden] flex items-center justify-center";
+                const whiteInnerRing = document.createElement('div');
+                whiteInnerRing.className = "w-1/2 h-1/2 rounded-full border border-slate-200 opacity-60";
+                whiteSide.appendChild(whiteInnerRing);
+
+                pieceInner.appendChild(blackSide);
+                pieceInner.appendChild(whiteSide);
+                pieceContainer.appendChild(pieceInner);
+                cell.appendChild(pieceContainer);
+
+                // Show visual highlight if current slot is a legal move
+                if (validMoves.includes(i)) {
+                    const indicator = document.createElement('div');
+                    indicator.className = "absolute w-3.5 h-3.5 rounded-full border-2 border-amber-400 bg-amber-400/20 shadow-lg scale-95 group-hover:scale-110 transition-transform duration-150 z-10";
+                    cell.appendChild(indicator);
+                }
+
+                boardGrid.appendChild(cell);
+            }
+
+            updateDashboardUI();
+        }
+
+        // Refreshes the side score panels, progress bars, and status logs
+        function updateDashboardUI() {
+            const blackCount = gameState.board.filter(cell => cell === 'B').length;
+            const whiteCount = gameState.board.filter(cell => cell === 'W').length;
+
+            document.getElementById('score-black').textContent = blackCount;
+            document.getElementById('score-white').textContent = whiteCount;
+
+            // Progress bar ratios calculation
+            const total = blackCount + whiteCount;
+            const blackPct = total > 0 ? (blackCount / total) * 100 : 50;
+            const whitePct = total > 0 ? (whiteCount / total) * 100 : 50;
+            document.getElementById('ratio-black').style.width = `${blackPct}%`;
+            document.getElementById('ratio-white').style.width = `${whitePct}%`;
+
+            // Active Turn Card highlight adjustments
+            const p1Card = document.getElementById('player-black-card');
+            const p2Card = document.getElementById('player-white-card');
+            const turnBanner = document.getElementById('turn-banner');
+
+            if (gameState.status === 'playing') {
+                if (gameState.turn === 'B') {
+                    p1Card.className = "flex items-center justify-between p-3 rounded-xl bg-slate-800 border-2 border-emerald-500 shadow-lg shadow-emerald-500/10";
+                    p2Card.className = "flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800 opacity-70";
+                } else {
+                    p2Card.className = "flex items-center justify-between p-3 rounded-xl bg-slate-800 border-2 border-emerald-500 shadow-lg shadow-emerald-500/10";
+                    p1Card.className = "flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800 opacity-70";
+                }
+
+                if (gameState.turn === gameState.myRole) {
+                    turnBanner.textContent = "Your turn";
+                    turnBanner.className = "text-center py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold tracking-wider text-xs uppercase animate-pulse";
+                } else {
+                    turnBanner.textContent = `${gameState.opponentName}'s Turn`;
+                    turnBanner.className = "text-center py-2.5 rounded-xl bg-slate-800 border border-slate-700/50 text-slate-400 font-bold tracking-wider text-xs uppercase";
+                }
+            } else if (gameState.status === 'ended') {
+                p1Card.className = "flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800";
+                p2Card.className = "flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800";
+                turnBanner.textContent = "Match Finalized";
+                turnBanner.className = "text-center py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 font-bold tracking-wider text-xs uppercase";
+            }
+        }
+
+        // Displays subtle visual banners in bottom-right without modal interruption
+        function showToast(message, duration = 3500) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = "p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 font-medium flex items-center gap-2.5 shadow-2xl pointer-events-auto transform translate-y-2 opacity-0 transition-all duration-300 max-w-sm border-l-4 border-l-emerald-500";
+            toast.innerHTML = `
+                <i class="fa-solid fa-circle-info text-emerald-400"></i>
+                <div class="flex-grow">${message}</div>
+            `;
+            container.appendChild(toast);
+
+            // Trigger enter transitions
+            setTimeout(() => {
+                toast.className = toast.className.replace("translate-y-2 opacity-0", "translate-y-0 opacity-100");
+            }, 50);
+
+            // Auto clean-up
+            setTimeout(() => {
+                toast.className = toast.className.replace("translate-y-0 opacity-100", "translate-y-2 opacity-0");
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        }
+
+        // Custom In-App Modal Dialog engine to replace native browser 'alert' popups
+        function openCustomModal(htmlContent) {
+            const modal = document.getElementById('global-modal');
+            const card = document.getElementById('modal-card');
+            const contentSlot = document.getElementById('modal-content');
+
+            contentSlot.innerHTML = htmlContent;
+            modal.classList.remove('hidden');
+            
+            setTimeout(() => {
+                card.classList.remove('scale-95', 'opacity-0');
+                card.classList.add('scale-100', 'opacity-100');
+            }, 50);
+        }
+
+        window.closeModal = function() {
+            const modal = document.getElementById('global-modal');
+            const card = document.getElementById('modal-card');
+
+            card.classList.remove('scale-100', 'opacity-100');
+            card.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 200);
+        }
+
+        // Confirms leaving match midway to prevent accidental exits
+        window.confirmExitGame = function() {
+            const confirmHtml = `
+                <div class="text-center space-y-4">
+                    <div class="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center text-xl mx-auto">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h3 class="heading-font text-lg font-bold text-white">Leave Game Progress?</h3>
+                    <p class="text-xs text-slate-400">You are about to exit this battle. Unsaved skirmish details will be lost forever.</p>
+                    <div class="flex gap-2 justify-center pt-2">
+                        <button onclick="executeExitLobby()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 rounded-xl text-white font-bold text-xs transition-colors">Exit Game</button>
+                        <button onclick="closeModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-300 font-semibold text-xs transition-colors">Cancel</button>
+                    </div>
+                </div>
+            `;
+            openCustomModal(confirmHtml);
+        }
+
+        // Main event triggered when any player taps an 8x8 cell grid element
+        async function handleCellInteraction(index) {
+            // Check legal conditions
+            if (gameState.status !== 'playing') return;
+            if (gameState.turn !== gameState.myRole) {
+                showToast("Await enemy turn vector transmission.");
+                return;
+            }
+
+            const flips = getFlippedIndices(gameState.board, index, gameState.myRole);
+            if (flips.length === 0) {
+                showToast("Forbidden vector trajectory. Choose highlighted legal slots.");
+                playSynthTone(150, 'sawtooth', 0.15, 0.05); // Error feedback
+                return;
+            }
+
+            // Apply placement and flips locally
+            executeMove(index, flips, gameState.myRole);
+
+            // Sync database if playing Online
+            if (gameState.mode === 'online' && gameState.onlineRoomId) {
+                await syncMoveToFirestore();
+            } else {
+                // Offline Local Turn transitions
+                rotateTurnCycle();
+            }
+        }
+
+        // Handles actual board manipulations locally
+        function executeMove(index, flips, color) {
+            playPlaceSound();
+            gameState.board[index] = color;
+            
+            // Perform flips with minor stagger time to show rotating coins sequence beautifully
+            flips.forEach((flipIndex, order) => {
+                setTimeout(() => {
+                    gameState.board[flipIndex] = color;
+                    playFlipSound();
+                    renderBoard();
+                }, (order + 1) * 75);
+            });
+
+            // Ticker status update info
+            const pos = `${String.fromCharCode(65 + (index % 8))}${Math.floor(index / 8) + 1}`;
+            document.getElementById('move-status-ticker').textContent = `${color === 'B' ? 'Black' : 'White'} placed at ${pos}, flipping ${flips.length}`;
+            
+            renderBoard();
+        }
+
+        // Shift turn control to matching competitor or trigger game endings
+        function rotateTurnCycle() {
+            const nextColor = gameState.turn === 'B' ? 'W' : 'B';
+            const opponentMoves = getValidMoves(gameState.board, nextColor);
+
+            if (opponentMoves.length > 0) {
+                // Normal turn rotation
+                gameState.turn = nextColor;
+                renderBoard();
+
+                // Check if Opponent is AI
+                if (gameState.mode === 'ai' && gameState.turn === 'W') {
+                    triggerBotRoutine();
+                }
+            } else {
+                // If opponent has no valid moves, turn is passed back
+                const myNextMoves = getValidMoves(gameState.board, gameState.turn);
+                if (myNextMoves.length > 0) {
+                    showBoardOverlay("Turn Passed", `Your opponent has no available moves. Action passes back to you.`);
+                    playSynthTone(350, 'sine', 0.3, 0.08);
+                } else {
+                    // Both players trapped. Match is finished.
+                    triggerGameEnding();
+                }
+            }
+        }
+
+        // Triggers the simulated delay and action of the computer opponent
+        function triggerBotRoutine() {
+            document.getElementById('move-status-ticker').textContent = "Machine intelligence crunching matrices...";
+            setTimeout(() => {
+                if (gameState.status !== 'playing' || gameState.turn !== 'W') return;
+
+                const botMove = calculateAiMove();
+                if (botMove !== null) {
+                    const flips = getFlippedIndices(gameState.board, botMove, 'W');
+                    executeMove(botMove, flips, 'W');
+                    
+                    // Rotate control back to player
+                    setTimeout(() => {
+                        rotateTurnCycle();
+                    }, flips.length * 75 + 150);
+                } else {
+                    // Bot forced to pass
+                    const playerMoves = getValidMoves(gameState.board, 'B');
+                    if (playerMoves.length > 0) {
+                        gameState.turn = 'B';
+                        showBoardOverlay("AI Turn Passed", "The AI has no valid moves. The turn returns to you.");
+                        renderBoard();
+                    } else {
+                        triggerGameEnding();
+                    }
+                }
+            }, 900); // Small delay to feel organic
+        }
+
+        // Finalize state and tally winners
+        function triggerGameEnding() {
+            gameState.status = 'ended';
+            updateDashboardUI();
+
+            const blackCount = gameState.board.filter(cell => cell === 'B').length;
+            const whiteCount = gameState.board.filter(cell => cell === 'W').length;
+            
+            let titleText = "Draw Match!";
+            let msgText = `The board is locked. Final scores are tied at ${blackCount} - ${whiteCount}.`;
+            let isWin = false;
+
+            if (blackCount > whiteCount) {
+                titleText = gameState.mode === 'ai' ? "Victory Achieved!" : "Black Wins Match!";
+                msgText = `Black dominated the grid layout finishing ${blackCount} to ${whiteCount}.`;
+                isWin = true;
+            } else if (whiteCount > blackCount) {
+                titleText = gameState.mode === 'ai' ? "Defeat Imminent!" : "White Wins Match!";
+                msgText = `White secured the grid layout finishing ${whiteCount} to ${blackCount}.`;
+            }
+
+            if (isWin) playWinFanfare();
+            else playLossFanfare();
+
+            // Direct ending results modal overlay
+            const endHtml = `
+                <div class="text-center space-y-4">
+                    <div class="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-3xl mx-auto animate-bounce">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <h3 class="heading-font text-2xl font-extrabold text-white">${titleText}</h3>
+                    <p class="text-xs text-slate-400 max-w-sm mx-auto">${msgText}</p>
+                    <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800 flex justify-around text-center">
+                        <div>
+                            <span class="block text-xs text-slate-500 uppercase font-bold tracking-wider">Black</span>
+                            <span class="text-2xl font-black text-white">${blackCount}</span>
+                        </div>
+                        <div class="h-8 w-px bg-slate-800 self-center"></div>
+                        <div>
+                            <span class="block text-xs text-slate-500 uppercase font-bold tracking-wider">White</span>
+                            <span class="text-2xl font-black text-white">${whiteCount}</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 justify-center pt-2">
+                        <button onclick="triggerRestart(); closeModal();" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl transition-all shadow-md shadow-emerald-500/10">Play Again</button>
+                        <button onclick="executeExitLobby(); closeModal();" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs rounded-xl transition-all">Lobby</button>
+                    </div>
+                </div>
+            `;
+            openCustomModal(endHtml);
+        }
+
+        // Adjusts screen elements according to selected Game Path
+        window.selectGameMode = function(mode) {
+            gameState.mode = mode;
+            
+            // Subpanels configurations reset
+            document.getElementById('online-setup-subpanel').classList.add('hidden');
+            document.getElementById('ai-setup-subpanel').classList.add('hidden');
+            document.getElementById('local-setup-subpanel').classList.add('hidden');
+
+            if (mode === 'online') {
+                document.getElementById('online-setup-subpanel').classList.remove('hidden');
+                if (!gameState.isOnlineConnected) {
+                    showToast("matchmaking sync servers offline. Try local AI matches.");
+                }
+            } else if (mode === 'ai') {
+                document.getElementById('ai-setup-subpanel').classList.remove('hidden');
+                setAiDifficulty('medium');
+            } else {
+                document.getElementById('local-setup-subpanel').classList.remove('hidden');
+            }
+        }
+
+        window.setAiDifficulty = function(diff) {
+            gameState.aiDifficulty = diff;
+            // Highlight chosen button
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.className = "diff-btn py-2.5 rounded-xl border border-slate-800 bg-slate-800/40 text-xs font-semibold text-slate-300 hover:bg-slate-800/60 transition-all";
+            });
+            const activeBtn = document.getElementById(`diff-${diff}-btn`);
+            if (diff === 'hard') {
+                activeBtn.className = "diff-btn py-2.5 rounded-xl border border-rose-500/50 bg-rose-500/10 text-xs font-semibold text-rose-400 transition-all";
+            } else {
+                activeBtn.className = "diff-btn py-2.5 rounded-xl border border-emerald-500/50 bg-emerald-500/10 text-xs font-semibold text-emerald-400 transition-all";
+            }
+        }
+
+        window.showJoinInput = function() {
+            document.getElementById('join-input-block').classList.toggle('hidden');
+        }
+
+        // Returns user immediately to the main setup landing page
+        window.executeExitLobby = function() {
+            if (activeRoomUnsubscribe) {
+                activeRoomUnsubscribe();
+                activeRoomUnsubscribe = null;
+            }
+            
+            gameState.status = 'setup';
+            gameState.onlineRoomId = null;
+
+            // Remove query room parameters gracefully from navigation links
+            window.history.pushState({}, document.title, window.location.pathname);
+
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('reverseFadeIn');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            document.getElementById('lobby-wait-panel').classList.add('hidden');
+            document.getElementById('create-room-btn').classList.remove('hidden');
+            
+            // Clear board
+            document.getElementById('board-grid').innerHTML = '';
+            document.getElementById('chat-messages-container').innerHTML = '<div class="text-slate-500 text-center italic">Nexus link initialized. Welcome to the lobby chat.</div>';
+        }
+
+        window.goToLobby = function() {
+            if (gameState.status === 'playing') {
+                confirmExitGame();
+            } else {
+                executeExitLobby();
+            }
+        }
+
+        window.launchAiGame = function() {
+            gameState.myRole = 'B'; // You are black, AI is White
+            gameState.opponentName = `AI (${gameState.aiDifficulty.toUpperCase()})`;
+            gameState.playerBlackName = "You";
+            gameState.playerWhiteName = gameState.opponentName;
+
+            setStartingBoard();
+
+            document.getElementById('game-mode-badge').textContent = `vs Bot (${gameState.aiDifficulty})`;
+            document.getElementById('connection-status-lbl').textContent = "Positional Solver active";
+            document.getElementById('player-black-name').textContent = gameState.playerBlackName;
+            document.getElementById('player-white-name').textContent = gameState.playerWhiteName;
+            document.getElementById('local-restart-btn').classList.remove('hidden');
+
+            // Hide chat inputs during computer-offline play
+            document.getElementById('sidebar-chat-panel').classList.add('hidden');
+
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+
+            renderBoard();
+            showToast(`Match commenced! Best of luck vs ${gameState.opponentName}.`);
+        }
+
+        window.launchLocalGame = function() {
+            gameState.myRole = 'B'; // We rotate control perspective locally
+            gameState.opponentName = "Challenger White";
+            gameState.playerBlackName = "Player Black";
+            gameState.playerWhiteName = "Player White";
+
+            setStartingBoard();
+
+            document.getElementById('game-mode-badge').textContent = "Pass & Play";
+            document.getElementById('connection-status-lbl').textContent = "Offline Screen Share";
+            document.getElementById('player-black-name').textContent = gameState.playerBlackName;
+            document.getElementById('player-white-name').textContent = gameState.playerWhiteName;
+            document.getElementById('local-restart-btn').classList.remove('hidden');
+
+            // Hide chat side during offline play
+            document.getElementById('sidebar-chat-panel').classList.add('hidden');
+
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+
+            renderBoard();
+            showToast("Offline local board started!");
+        }
+
+        // Triggers the board restart
+        window.triggerRestart = async function() {
+            if (gameState.mode === 'online' && gameState.onlineRoomId) {
+                // For online games, request restart parameters in db
+                try {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', gameState.onlineRoomId);
+                    if (gameState.myRole === 'B') {
+                        await updateDoc(roomRef, { playAgainHost: true });
+                        showToast("Voted to play again. Waiting on challenger.");
+                    } else {
+                        await updateDoc(roomRef, { playAgainGuest: true });
+                        showToast("Voted to play again. Waiting on challenger.");
+                    }
+                } catch (err) {
+                    console.error("Restart sync error: ", err);
+                }
+            } else {
+                // Offline instantly resets
+                setStartingBoard();
+                renderBoard();
+                showToast("Arena re-initialized!");
+            }
+        }
+
+        // Room creation logic (Host)
+        const createRoomBtn = document.getElementById('create-room-btn');
+        createRoomBtn.addEventListener('click', async () => {
+            if (!gameState.isOnlineConnected) {
+                showToast("Matchmaking network down. Try AI matches.");
+                return;
+            }
+
+            try {
+                createRoomBtn.classList.add('hidden');
+                const waitPanel = document.getElementById('lobby-wait-panel');
+                waitPanel.classList.remove('hidden');
+
+                // Generate short readable uppercase room code
+                const roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+                document.getElementById('lobby-code-display').textContent = roomCode;
+
+                const shareLink = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+                document.getElementById('share-link-input').value = shareLink;
+
+                const initialBoard = Array(64).fill(null);
+                initialBoard[27] = 'W';
+                initialBoard[28] = 'B';
+                initialBoard[35] = 'B';
+                initialBoard[36] = 'W';
+
+                // Setup the room document inside our secure restricted pathing structure: RULE 1 & 3
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                await setDoc(roomRef, {
+                    roomId: roomCode,
+                    hostId: user.uid,
+                    guestId: null,
+                    board: initialBoard,
+                    turn: 'B', // Host represents black
+                    status: 'waiting',
+                    chat: [{ sender: 'Nexus Engine', message: 'Battle nexus online. Room created.', timestamp: Date.now() }],
+                    playAgainHost: false,
+                    playAgainGuest: false,
+                    updatedAt: Date.now()
+                });
+
+                gameState.onlineRoomId = roomCode;
+                gameState.myRole = 'B'; // Host plays Black
+                gameState.opponentName = "Waiting...";
+                gameState.playerBlackName = "You (Host)";
+                gameState.playerWhiteName = "Opponent (Guest)";
+
+                subscribeToRoomSync(roomCode);
+            } catch (err) {
+                console.error("Room creation crashed: ", err);
+                showToast("Matching grid busy. Attempt again.");
+                createRoomBtn.classList.remove('hidden');
+            }
+        });
+
+        // Room joining action logic (Guest)
+        const joinSubmitBtn = document.getElementById('join-room-submit-btn');
+        joinSubmitBtn.addEventListener('click', () => {
+            const codeInput = document.getElementById('join-room-code').value.trim().toUpperCase();
+            if (!codeInput || codeInput.length !== 6) {
+                showToast("Input valid 6-digit room credentials.");
+                return;
+            }
+            executeJoinRoom(codeInput);
+        });
+
+        // Executes actual Firebase joining process
+        async function executeJoinRoom(roomCode) {
+            if (!gameState.isOnlineConnected) {
+                showToast("Connection to servers not verified.");
+                return;
+            }
+
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                const snap = await getDoc(roomRef);
+
+                if (!snap.exists()) {
+                    showToast("Encountered room invalid bounds (not found).");
+                    return;
+                }
+
+                const data = snap.data();
+                if (data.guestId && data.guestId !== user.uid) {
+                    showToast("Selected room arena is fully populated.");
+                    return;
+                }
+
+                // If not already occupied by yourself, join as guest
+                if (!data.guestId) {
+                    await updateDoc(roomRef, {
+                        guestId: user.uid,
+                        status: 'playing',
+                        updatedAt: Date.now()
+                    });
+                }
+
+                gameState.onlineRoomId = roomCode;
+                gameState.myRole = 'W'; // Guest plays White
+                gameState.opponentName = "Challenger (Host)";
+                gameState.playerBlackName = "Challenger (Host)";
+                gameState.playerWhiteName = "You (Guest)";
+
+                subscribeToRoomSync(roomCode);
+            } catch (err) {
+                console.error("Joining error: ", err);
+                showToast("Joining vector transmission failed.");
+            }
+        }
+
+        // Subscribes to real-time events on Firestore to maintain synchronized battlefields
+        function subscribeToRoomSync(roomCode) {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+            
+            activeRoomUnsubscribe = onSnapshot(roomRef, (docSnap) => {
+                if (!docSnap.exists()) {
+                    showToast("Room was torn down by host connection collapse.");
+                    executeExitLobby();
+                    return;
+                }
+
+                const data = docSnap.data();
+                
+                // Synchronize board representations
+                gameState.board = data.board;
+                gameState.turn = data.turn;
+                gameState.status = data.status;
+
+                // Sync Player Names based on connected IDs
+                if (gameState.myRole === 'B') {
+                    // I am host
+                    gameState.playerBlackName = "You (Black)";
+                    gameState.playerWhiteName = data.guestId ? "Challenger (White)" : "Awaiting Client...";
+                    gameState.opponentName = data.guestId ? "Guest Player" : "Awaiting Opponent";
+                } else {
+                    // I am guest
+                    gameState.playerBlackName = "Challenger (Black)";
+                    gameState.playerWhiteName = "You (White)";
+                    gameState.opponentName = "Host Player";
+                }
+
+                // Update UI Header indicators
+                document.getElementById('game-mode-badge').textContent = "Online PvP";
+                document.getElementById('connection-status-lbl').textContent = `In Room: ${roomCode}`;
+                document.getElementById('player-black-name').textContent = gameState.playerBlackName;
+                document.getElementById('player-white-name').textContent = gameState.playerWhiteName;
+                document.getElementById('in-game-room-code').textContent = roomCode;
+
+                // If room lobby waiting and guest joins, reveal game screen
+                if (data.status === 'playing' || data.status === 'ended') {
+                    document.getElementById('lobby-screen').classList.add('hidden');
+                    document.getElementById('game-screen').classList.remove('hidden');
+                    // Reveal chat column
+                    document.getElementById('sidebar-chat-panel').classList.remove('hidden');
+                    // Hide individual restart buttons in online mode
+                    document.getElementById('local-restart-btn').classList.remove('hidden');
+                }
+
+                // Sync local Chat arrays
+                renderChatMessages(data.chat || []);
+
+                // Detect synchronized restart votes
+                if (data.playAgainHost && data.playAgainGuest) {
+                    // Both voted to play again - reset room parameters back to beginning
+                    resetOnlineMatchDoc(roomCode);
+                } else if (data.playAgainHost && gameState.myRole === 'W') {
+                    showToast("Opponent host has voted to play again.");
+                } else if (data.playAgainGuest && gameState.myRole === 'B') {
+                    showToast("Opponent challenger has voted to play again.");
+                }
+
+                renderBoard();
+            }, (error) => {
+                console.error("Match sync listening failed: ", error);
+            });
+        }
+
+        // Resets the board and resets playAgain indicators inside DB
+        async function resetOnlineMatchDoc(roomCode) {
+            if (gameState.myRole !== 'B') return; // Let host execute single write to prevent concurrency crashes
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                const initialBoard = Array(64).fill(null);
+                initialBoard[27] = 'W';
+                initialBoard[28] = 'B';
+                initialBoard[35] = 'B';
+                initialBoard[36] = 'W';
+
+                await updateDoc(roomRef, {
+                    board: initialBoard,
+                    turn: 'B',
+                    status: 'playing',
+                    playAgainHost: false,
+                    playAgainGuest: false,
+                    updatedAt: Date.now()
+                });
+                showToast("Arena re-initialized!");
+            } catch (err) {
+                console.error("Reset write fail: ", err);
+            }
+        }
+
+        // Sends local move updates out to the Firestore database
+        async function syncMoveToFirestore() {
+            if (!gameState.onlineRoomId) return;
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', gameState.onlineRoomId);
+                const nextColor = gameState.turn === 'B' ? 'W' : 'B';
+                const opponentMoves = getValidMoves(gameState.board, nextColor);
+
+                let updatedTurn = nextColor;
+                let updatedStatus = 'playing';
+
+                if (opponentMoves.length === 0) {
+                    // Turn passed back
+                    const myNextMoves = getValidMoves(gameState.board, gameState.turn);
+                    if (myNextMoves.length > 0) {
+                        updatedTurn = gameState.turn; // turn returns to current
+                        // Send system notification inside chat
+                        await appendSystemChat(`Opponent has no legal moves. Turn returned to ${gameState.turn === 'B' ? 'Black' : 'White'}.`);
+                    } else {
+                        // All moves filled
+                        updatedStatus = 'ended';
+                    }
+                }
+
+                await updateDoc(roomRef, {
+                    board: gameState.board,
+                    turn: updatedTurn,
+                    status: updatedStatus,
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                console.error("Firestore sync write failed: ", err);
+            }
+        }
+
+        // Appends automated systems info alerts into chat
+        async function appendSystemChat(messageText) {
+            if (!gameState.onlineRoomId) return;
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', gameState.onlineRoomId);
+                const snap = await getDoc(roomRef);
+                if (snap.exists()) {
+                    const data = snap.data();
+                    const updatedChat = [...(data.chat || []), {
+                        sender: 'Nexus Engine',
+                        message: messageText,
+                        timestamp: Date.now()
+                    }];
+                    await updateDoc(roomRef, { chat: updatedChat });
+                }
+            } catch (err) {
+                console.error("Chat sync crashed: ", err);
+            }
+        }
+
+        // Redraws chat bubbles with colored badges inside sidebar container
+        function renderChatMessages(chatArr) {
+            const container = document.getElementById('chat-messages-container');
+            container.innerHTML = '';
+
+            if (chatArr.length === 0) {
+                container.innerHTML = '<div class="text-slate-500 text-center italic">Nexus link initialized. Welcome to the lobby chat.</div>';
+                return;
+            }
+
+            chatArr.forEach(msg => {
+                const bubble = document.createElement('div');
+                bubble.className = "flex flex-col gap-1 text-xs pb-1";
+
+                let senderName = msg.sender;
+                let badgeClass = "bg-slate-800 text-slate-300";
+                
+                if (msg.sender === 'Nexus Engine') {
+                    badgeClass = "bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                } else if (msg.sender === 'Host (Black)') {
+                    badgeClass = "bg-black text-white border border-slate-800";
+                } else if (msg.sender === 'Challenger (White)') {
+                    badgeClass = "bg-white text-slate-950 font-bold";
+                }
+
+                bubble.innerHTML = `
+                    <div class="flex items-center gap-1.5">
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase ${badgeClass}">${senderName}</span>
+                    </div>
+                    <div class="text-slate-300 pl-1 leading-relaxed">${msg.message}</div>
+                `;
+                container.appendChild(bubble);
+            });
+
+            // Smooth scroll to bottom of chat logs
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Handles user chat submissions
+        window.handleSendChat = async function(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input-field');
+            const msgText = input.value.trim();
+            if (!msgText) return;
+
+            if (gameState.mode !== 'online' || !gameState.onlineRoomId) {
+                // If offline, simulate funny bots or info replies
+                showToast("Chat system only online with real competitors.");
+                input.value = '';
+                return;
+            }
+
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', gameState.onlineRoomId);
+                const snap = await getDoc(roomRef);
+                if (snap.exists()) {
+                    const data = snap.data();
+                    const senderLabel = gameState.myRole === 'B' ? 'Host (Black)' : 'Challenger (White)';
+                    
+                    const updatedChat = [...(data.chat || []), {
+                        sender: senderLabel,
+                        message: msgText,
+                        timestamp: Date.now()
+                    }];
+
+                    await updateDoc(roomRef, { chat: updatedChat });
+                    input.value = '';
+                }
+            } catch (err) {
+                console.error("Chat sending fail: ", err);
+                showToast("Transmission packet lost.");
+            }
+        }
+
+        // Action when forfeit button is clicked
+        window.forfeitGame = async function() {
+            if (gameState.status !== 'playing') return;
+
+            const forfeitHtml = `
+                <div class="text-center space-y-4">
+                    <div class="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center text-xl mx-auto">
+                        <i class="fa-solid fa-flag"></i>
+                    </div>
+                    <h3 class="heading-font text-lg font-bold text-white">Forfeit Match?</h3>
+                    <p class="text-xs text-slate-400">Yield the current grid to your opponent? This action is registered as a loss.</p>
+                    <div class="flex gap-2 justify-center pt-2">
+                        <button onclick="executeForfeit(); closeModal();" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 rounded-xl text-white font-bold text-xs transition-colors">Yield Match</button>
+                        <button onclick="closeModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-300 font-semibold text-xs transition-colors">Cancel</button>
+                    </div>
+                </div>
+            `;
+            openCustomModal(forfeitHtml);
+        }
+
+        window.executeForfeit = async function() {
+            if (gameState.mode === 'online' && gameState.onlineRoomId) {
+                const winnerLabel = gameState.myRole === 'B' ? 'White' : 'Black';
+                await appendSystemChat(`${gameState.myRole === 'B' ? 'Black (Host)' : 'White (Challenger)'} conceded. Match ended.`);
+                
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', gameState.onlineRoomId);
+                await updateDoc(roomRef, {
+                    status: 'ended',
+                    updatedAt: Date.now()
+                });
+            } else {
+                gameState.status = 'ended';
+                updateDashboardUI();
+                playLossFanfare();
+                showToast("Concession noted. Match terminated.");
+            }
+        }
+
+        // Utility copy function for room codes
+        window.copyLobbyCode = function() {
+            if (!gameState.onlineRoomId) return;
+            // Use fallback input selection copy to conform safely with Sandbox iFrames
+            const input = document.createElement('input');
+            input.value = gameState.onlineRoomId;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            showToast("Room code copied to clipboard!");
+        }
+
+        window.copyInviteLink = function() {
+            const input = document.getElementById('share-link-input');
+            input.select();
+            document.execCommand('copy');
+            showToast("Invite link copied to clipboard!");
+        }
+
+        // Control board overlay popups internally
+        function showBoardOverlay(title, message) {
+            document.getElementById('board-overlay-title').textContent = title;
+            document.getElementById('board-overlay-msg').textContent = message;
+            document.getElementById('board-overlay').classList.remove('hidden');
+        }
+
+        window.dismissBoardOverlay = function() {
+            document.getElementById('board-overlay').classList.add('hidden');
+        }
+
+        // Rules modal triggers
+        const infoBtn = document.getElementById('info-btn');
+        infoBtn.addEventListener('click', () => {
+            const rulesHtml = `
+                <div class="space-y-4">
+                    <h3 class="heading-font text-lg font-bold text-white border-b border-slate-800 pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-emerald-400"></i> Combat Directives
+                    </h3>
+                    <div class="space-y-2 text-xs text-slate-300 max-h-[300px] overflow-y-auto no-scrollbar leading-relaxed">
+                        <p class="font-bold text-emerald-400">Objective:</p>
+                        <p>Own the majority of disks on the grid when the match terminates.</p>
+                        
+                        <p class="font-bold text-emerald-400 pt-2">Rules of engagement:</p>
+                        <p>Each placement vector must capture one or more opposing pieces. Capturing occurs by sandwiching opponent disks in a straight vertical, horizontal, or diagonal line between your newly placed disk and another disk of your color.</p>
+                        
+                        <p class="font-bold text-emerald-400 pt-2">Passing:</p>
+                        <p>If you have no legal placements available on your turn, control automatically passes back to the opponent. If neither player has valid options, the match is finalized.</p>
+                    </div>
+                    <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-colors">
+                        Acknowledge
+                    </button>
+                </div>
+            `;
+            openCustomModal(rulesHtml);
+        });
+    </script>
+</body>
+</html>
